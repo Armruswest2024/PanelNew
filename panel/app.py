@@ -311,8 +311,7 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    # Mount static files (camouflage directory in root)
-    app.mount("/", StaticFiles(directory=str(harvester_module.CAMOUFLAGE_DIR)), name="camouflage")
+    # Mount static assets
     app.mount("/static", StaticFiles(directory=str(harvester_module.PANEL_DIR / "static")), name="static")
 
     @contextmanager
@@ -1154,6 +1153,9 @@ function switchTab(app) {{
             db.execute("UPDATE harvester_settings SET enabled=?, interval_minutes=? WHERE id=1",
                        (int(body.enabled), body.interval_minutes))
         return get_harvester_status(_)
+
+    # Mount camouflage files in root at the very end so it doesn't intercept API routes
+    app.mount("/", StaticFiles(directory=str(harvester_module.CAMOUFLAGE_DIR)), name="camouflage")
 
     return app
 
