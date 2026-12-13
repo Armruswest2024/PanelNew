@@ -74,10 +74,18 @@ echo "--> Настройка Git safe.directory..."
 git config --global --add safe.directory "$INSTALL_DIR" || true
 sudo -u "$SERVICE_USER" git config --global --add safe.directory "$INSTALL_DIR" 2>/dev/null || true
 
-# Установка прав на исполнение бинарника xray, если он присутствует
-if [[ -f "$INSTALL_DIR/panel/harvester/bin/xray" ]]; then
-    chmod +x "$INSTALL_DIR/panel/harvester/bin/xray" || true
+# Установка прав и зависимостей
+echo "--> Проверка/скачивание Xray-core..."
+mkdir -p "$INSTALL_DIR/panel/harvester/bin"
+if [ ! -f "$INSTALL_DIR/panel/harvester/bin/xray" ]; then
+    wget -qO /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip
+    unzip -q /tmp/xray.zip -d /tmp/xray_temp
+    mv /tmp/xray_temp/xray "$INSTALL_DIR/panel/harvester/bin/xray"
+    mv /tmp/xray_temp/geoip.dat "$INSTALL_DIR/panel/harvester/bin/geoip.dat"
+    mv /tmp/xray_temp/geosite.dat "$INSTALL_DIR/panel/harvester/bin/geosite.dat"
+    rm -rf /tmp/xray.zip /tmp/xray_temp
 fi
+chmod +x "$INSTALL_DIR/panel/harvester/bin/xray" || true
 
 echo "--> Создание Python виртуального окружения (venv)..."
 python3 -m venv venv
