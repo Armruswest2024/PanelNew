@@ -277,13 +277,13 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
     async def lifespan(app: FastAPI):
         stop_event = asyncio.Event()
         task = asyncio.create_task(background_source_refresher(db_path, stop_event))
-        harvester_scheduler = asyncio.create_task(harvester_scheduler(db_path, stop_event))
+        h_task = asyncio.create_task(_harvester_scheduler_loop(db_path, stop_event))
         yield
         stop_event.set()
         await task
-        await harvester_scheduler
+        await h_task
 
-    async def harvester_scheduler(db_path, stop_event):
+    async def _harvester_scheduler_loop(db_path, stop_event):
         """Background task that periodically runs the harvester based on saved settings."""
         while not stop_event.is_set():
             with closing(sqlite3.connect(db_path)) as db:
@@ -294,7 +294,10 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
                     await asyncio.to_thread(_run_harvester_task)
                 except Exception:
                     pass
-            await asyncio.sleep(row["interval_minutes"] * 60 if row["enabled"] else 300)
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=row["interval_minutes"] * 60 if row["enabled"] else 300)
+            except asyncio.TimeoutError:
+                pass
 
     app = FastAPI(title="RuGlobalNet API", version="1.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
 
