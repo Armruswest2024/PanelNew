@@ -39,11 +39,11 @@ PING_OUT      = CAMOUFLAGE_DIR / "ping_tested.txt"
 SPEED_OUT     = CAMOUFLAGE_DIR / "speed_tested.txt"
 NON_RU_OUT    = CAMOUFLAGE_DIR / "non_ru.txt"
 
-# FTP Settings
-FTP_HOST = "185.127.24.17"
+# FTP Settings (отключено по умолчанию для локального сохранения в маскировку)
+FTP_HOST = ""
 FTP_PORT = 21
-FTP_USER = "ruglobalnet"
-FTP_PASS = "H6j4D9k6X4@n6F3m9L4s8"
+FTP_USER = ""
+FTP_PASS = ""
 FTP_DIR   = "."   # будет определён в main()
 
 TCP_TIMEOUT   = 3.0          # фаза 1 — таймаут подключения
