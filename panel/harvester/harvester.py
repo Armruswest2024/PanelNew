@@ -18,7 +18,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, quote_plus, unquote, urlparse
 
@@ -583,7 +583,8 @@ def _wait_port(host, port, timeout=5.0):
 # ═══════════════════════════════════════════════════════════════
 async def main():
     t0 = time.monotonic()
-    print(f"\n=== Harvester Lite v2  [{datetime.now().strftime('%H:%M:%S')}] ===\n")
+    msk_now = datetime.now(timezone.utc) + timedelta(hours=3)
+    print(f"\n=== Harvester Lite v2  [{msk_now.strftime('%H:%M:%S')}] ===\n")
     ASSETS_DIR.mkdir(exist_ok=True)
     BIN_DIR.mkdir(exist_ok=True)
     nodes = await collect_nodes(NODES_FILE)
