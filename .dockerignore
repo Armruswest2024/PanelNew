@@ -1,0 +1,6 @@
+.env
+Caddyfile
+data/
+tests/
+__pycache__/
+*.pyc

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#26221f">
+  <title>RuGlobalNet — панель подписок</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <section id="login-screen" class="login-screen">
+    <div class="login-box">
+      <div class="brand-mark" aria-hidden="true">О</div>
+      <h1>RuGlobalNet</h1>
+      <p>Управление подписками</p>
+      <form id="login-form">
+        <label>Логин<input name="username" autocomplete="username" required></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="primary wide">Войти</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+    </div>
+  </section>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark small" aria-hidden="true">О</div><strong>RuGlobalNet</strong></div>
+      <nav aria-label="Разделы">
+        <button class="nav-item active" data-view="hosts">Хосты <span id="nav-host-count" class="nav-count">0</span></button>
+        <button class="nav-item" data-view="sources">Источники <span id="nav-source-count" class="nav-count">0</span></button>
+        <button class="nav-item" data-view="harvester">Парсер</button>
+        <button class="nav-item" data-view="subscribers">Подписчики <span id="nav-sub-count" class="nav-count">0</span></button>
+        <button class="nav-item" data-view="appearance">Оформление подписки</button>
+        <button class="nav-item" data-view="bot">Телеграм бот</button>
+        <button class="nav-item" data-view="api">API</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button id="logout" class="text-button">Выйти</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar"><span id="section-path">Хосты</span><span>Управление подписками</span></div>
+      <section id="view-hosts" class="view">
+        <header class="page-header">
+          <div><h1>Хосты</h1><p>Подключения из ваших Xray-профилей, которые получат подписчики.</p></div>
+          <div style="display: flex; gap: 8px;">
+            <button id="delete-all-hosts" class="secondary" style="color: var(--danger-color, #e53935);">Удалить все хосты</button>
+            <button id="open-import" class="primary">Добавить профиль</button>
+          </div>
+        </header>
+        <div class="notice">Один исходный профиль с несколькими VLESS outbound создаст несколько хостов. Все подписчики используют их одинаковые ключи.</div>
+        <div class="list-head"><span>Подключение</span><span>Протокол</span><span>Статус</span><span></span></div>
+        <div id="host-list" class="list"></div>
+        <div id="host-empty" class="empty"><h2>Пока нет хостов</h2><p>Вставьте JSON-конфиг Xray или URL подписки. Панель найдёт в нём VLESS-подключения.</p><button class="secondary" id="empty-import">Добавить профиль</button></div>
+      </section>
+
+      <section id="view-sources" class="view" hidden>
+        <header class="page-header">
+          <div><h1>Источники</h1><p>Автоматическое обновление хостов из внешних URL подписок.</p></div>
+          <button id="open-source" class="primary">Добавить источник</button>
+        </header>
+        <div class="list-head"><span>Название и URL</span><span>Интервал</span><span>Статус</span><span></span></div>
+        <div id="source-list" class="list"></div>
+        <div id="source-empty" class="empty"><h2>Нет источников</h2><p>Добавьте URL подписки для авто-обновления узлов.</p><button class="secondary" id="empty-source">Добавить источник</button></div>
+      </section>
+
+      <section id="view-harvester" class="view" hidden>
+        <header class="page-header">
+          <div><h1>Парсер подписок</h1><p>Сбор, проверка TCP-пинга и фильтрация прокси по скорости и геопозиции.</p></div>
+          <button id="harvester-run-btn" class="primary">Запустить парсер сейчас</button>
+        </header>
+        <div class="settings-form" style="max-width: 100%;">
+          <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 16px;">
+            <label class="check-label" style="margin: 0;"><input id="harvester-auto-enabled" type="checkbox"> Автозапуск по расписанию</label>
+            <label style="margin: 0; display: flex; align-items: center; gap: 8px;">
+              Интервал:
+              <select id="harvester-interval" style="width: auto; padding: 6px 12px;">
+                <option value="60">Каждый 1 час</option>
+                <option value="120">Каждые 2 часа</option>
+                <option value="360">Каждые 6 часов</option>
+                <option value="720">Каждые 12 часов</option>
+                <option value="1440">Раз в сутки (24 часа)</option>
+              </select>
+            </label>
+            <button id="harvester-save-settings" class="secondary">Сохранить интервал</button>
+          </div>
+
+          <div class="notice" id="harvester-status-box" style="margin-bottom: 16px;">
+            Статус: <strong id="harvester-status-text">Ожидание</strong> | Последний запуск: <span id="harvester-last-run">—</span>
+          </div>
+
+          <h3>Ссылки на готовые файлы в маскировке:</h3>
+          <ul style="margin-bottom: 20px; line-height: 1.8;">
+            <li><strong>non_ru.txt (проверенные, кроме РФ):</strong> <a id="link-non-ru" href="/non_ru.txt" target="_blank">/non_ru.txt</a></li>
+            <li><strong>speed_tested.txt (все по скорости):</strong> <a id="link-speed" href="/speed_tested.txt" target="_blank">/speed_tested.txt</a></li>
+            <li><strong>ping_tested.txt (все ответившие на ping):</strong> <a id="link-ping" href="/ping_tested.txt" target="_blank">/ping_tested.txt</a></li>
+          </ul>
+
+          <h3>Лог работы:</h3>
+          <pre id="harvester-log" style="background: var(--bg-surface, #1e1e1e); color: #fff; padding: 12px; border-radius: 8px; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 13px;">Логи пока пусты...</pre>
+        </div>
+      </section>
+
+      <section id="view-subscribers" class="view" hidden>
+        <header class="page-header">
+          <div><h1>Подписчики</h1><p>Выдайте каждому свою ссылку. Содержимое подписки у всех одинаковое.</p></div>
+          <button id="open-subscriber" class="primary">Новый подписчик</button>
+        </header>
+        <div class="list-head"><span>Подписчик и название</span><span>Срок и трафик</span><span>Статус</span><span></span></div>
+        <div id="subscriber-list" class="list"></div>
+        <div id="subscriber-empty" class="empty"><h2>Нет подписчиков</h2><p>Создайте ссылку, которую можно добавить в VPN-клиент.</p><button class="secondary" id="empty-subscriber">Новый подписчик</button></div>
+      </section>
+
+      <section id="view-appearance" class="view" hidden>
+        <header class="page-header"><div><h1>Оформление подписки</h1><p>Общие название и ссылка поддержки для всех подписчиков.</p></div></header>
+        <form id="appearance-form" class="settings-form">
+          <label>Название в Happ<input name="title" maxlength="25" required></label>
+          <label>Ссылка поддержки <span class="optional">необязательно</span><input name="support_url" type="url" placeholder="https://t.me/support"></label>
+          <p id="appearance-error" class="error" role="alert"></p>
+          <button type="submit" class="primary">Сохранить</button>
+        </form>
+      </section>
+
+      <section id="view-bot" class="view" hidden>
+        <header class="page-header"><div><h1>Телеграм бот</h1><p>Продажа и продление подписок через Platega (СБП).</p></div></header>
+        <form id="bot-form" class="settings-form bot-form" autocomplete="off">
+          <label class="check-label"><input name="enabled" type="checkbox">Включить бота</label>
+          <label>Токен Telegram бота<input name="bot_token" type="password" placeholder="Оставьте пустым, чтобы сохранить текущий"></label>
+          <label>Telegram ID администратора<input name="admin_telegram_id" type="number" min="1" placeholder="Ваш числовой ID"></label>
+          <div class="settings-grid">
+            <label>X-MerchantId<input name="merchant_id" type="password" placeholder="ID магазина из настроек Platega"></label>
+            <label>X-Secret<input name="merchant_secret" type="password" placeholder="Оставьте пустым, чтобы сохранить текущий"></label>
+          </div>
+          <p class="settings-note">Регистрация в платёжной системе: <a href="https://platega.io/ru" target="_blank" rel="noopener">Platega</a>.</p>
+          <label>Ссылка публичной оферты <span class="optional">необязательно</span><input name="offer_url" type="url" placeholder="https://example.com/offer"></label>
+          <label>Текст «Как подключить»<textarea name="tutorial_text" maxlength="4000" rows="4" placeholder="Инструкция для покупателя"></textarea></label>
+          <label>Лимит устройств для новых покупателей <span class="optional">необязательно</span><input name="default_device_limit" type="number" min="1" max="100" placeholder="Без лимита"></label>
+          <h2>Цены тарифов, ₽</h2>
+          <p class="settings-note">Обычный тариф — 100 ГБ в месяц; безлимит — без ограничения счётчиком панели.</p>
+          <div class="price-grid">
+            <label>1 месяц<input name="price_1" type="number" min="1"></label>
+            <label>1 месяц · безлимит<input name="price_1_unlimited" type="number" min="1"></label>
+            <label>3 месяца<input name="price_3" type="number" min="1"></label>
+            <label>3 месяца · безлимит<input name="price_3_unlimited" type="number" min="1"></label>
+            <label>6 месяцев<input name="price_6" type="number" min="1"></label>
+            <label>6 месяцев · безлимит<input name="price_6_unlimited" type="number" min="1"></label>
+            <label>12 месяцев<input name="price_12" type="number" min="1"></label>
+            <label>12 месяцев · безлимит<input name="price_12_unlimited" type="number" min="1"></label>
+          </div>
+          <p id="bot-secret-state" class="settings-note"></p>
+          <p class="settings-note">Сейчас панель открыта по HTTP. Токен бота и ключи Platega при сохранении передаются без шифрования. Перед включением продаж настройте HTTPS.</p>
+          <p id="bot-error" class="error" role="alert"></p>
+          <button type="submit" class="primary">Сохранить настройки</button>
+        </form>
+      </section>
+
+      <section id="view-api" class="view" hidden>
+        <header class="page-header"><div><h1>API</h1><p>Ключ для Telegram-бота и автоматической выдачи подписок.</p></div></header>
+        <div class="api-panel">
+          <h2>Ключи доступа</h2>
+          <p>Ключ позволяет боту создавать и менять подписчиков. Показать его снова нельзя — сохраните после создания.</p>
+          <form id="api-key-form" class="api-key-form"><label>Название ключа<input name="name" value="Telegram-бот" maxlength="64" required></label><button type="submit" class="primary">Создать ключ</button></form>
+          <p id="api-key-error" class="error" role="alert"></p>
+          <div id="new-api-key" class="new-api-key" hidden><label>Новый ключ — скопируйте сейчас<input id="api-key-value" readonly onclick="this.select()"></label></div>
+          <div id="api-key-list" class="api-key-list"></div>
+          <h2>Создание подписчика</h2>
+          <p>Передайте ключ в <code>Authorization: Bearer ВАШ_КЛЮЧ</code>. В ответе будет ссылка подписки.</p>
+          <pre>POST /api/v1/users
+{
+  "name": "Покупатель 42",
+  "expires_at": "2027-01-01T00:00:00Z",
+  "traffic_limit_gb": 30,
+  "device_limit": 2
+}</pre>
+          <p>Учёт расхода: возьмите <code>usage_period_start</code> из ответа <code>GET /api/v1/users/{id}</code> и передайте его в <code>PUT /api/v1/users/{id}/usage</code> с телом <code>{"used_bytes": 1073741824, "period_start": "значение usage_period_start"}</code>. Это абсолютный расход текущего месяца; его должен передавать ваш бот или внешний счётчик. <a href="/api/docs" target="_blank" rel="noopener">Полная документация API</a>.</p>
+        </div>
+      </section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <dialog id="import-dialog">
+    <form id="import-form" class="dialog-form">
+      <div class="dialog-heading"><h2>Добавить профиль</h2><button type="button" class="icon-button close-dialog" aria-label="Закрыть">×</button></div>
+      <p>Вставьте JSON-конфиг Xray или URL-ссылку на подписку (http:// или https://). Поддерживаются VLESS с REALITY или TLS поверх XHTTP, gRPC, TCP и WebSocket.</p>
+      <label>Конфигурация Xray или URL подписки<textarea name="text" spellcheck="false" placeholder='{"outbounds": [...]} или https://example.com/sub.txt' required></textarea></label>
+      <p id="import-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary close-dialog">Отмена</button><button type="submit" class="primary">Импортировать</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="subscriber-dialog">
+    <form id="subscriber-form" class="dialog-form">
+      <div class="dialog-heading"><h2>Новый подписчик</h2><button type="button" class="icon-button close-dialog" aria-label="Закрыть">×</button></div>
+      <label>Имя покупателя<input name="name" placeholder="Например, Анна" maxlength="120" required></label>
+      <label>Действует до <span class="optional">необязательно</span><input name="expires_at" type="datetime-local"></label>
+      <label>Лимит ГБ в месяц <span class="optional">необязательно</span><input name="traffic_limit_gb" type="number" min="1" max="1000000" placeholder="Без лимита"></label>
+      <label>Лимит устройств <span class="optional">необязательно</span><input name="device_limit" type="number" min="1" max="100" placeholder="Без лимита"></label>
+      <p class="hint">Без даты ссылка действует, пока вы не отключите подписчика.</p>
+      <p id="subscriber-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary close-dialog">Отмена</button><button type="submit" class="primary">Создать ссылку</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="edit-dialog">
+    <form id="edit-form" class="dialog-form">
+      <div class="dialog-heading"><h2 id="edit-title">Изменить</h2><button type="button" class="icon-button close-dialog" aria-label="Закрыть">×</button></div>
+      <label>Имя<input name="name" maxlength="120" required></label>
+      <div id="edit-subscription-fields" class="field-stack">
+        <label>Действует до <span class="optional">необязательно</span><input name="expires_at" type="datetime-local"></label>
+        <label>Лимит ГБ в месяц <span class="optional">необязательно</span><input name="traffic_limit_gb" type="number" min="1" max="1000000" placeholder="Без лимита"></label>
+        <label>Лимит устройств <span class="optional">необязательно</span><input name="device_limit" type="number" min="1" max="100" placeholder="Без лимита"></label>
+      </div>
+      <p id="edit-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary close-dialog">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
+    </form>
+  </dialog>
+  <dialog id="devices-dialog">
+    <div class="dialog-form">
+      <div class="dialog-heading"><h2>Устройства</h2><button type="button" class="icon-button close-dialog" aria-label="Закрыть">×</button></div>
+      <p>После удаления нового устройства подписка обновится при следующем запросе Happ.</p>
+      <div id="admin-device-list"></div>
+    </div>
+  </dialog>
+
+  <dialog id="source-dialog">
+    <form id="source-form" class="dialog-form">
+      <div class="dialog-heading"><h2 id="source-dialog-title">Добавить источник</h2><button type="button" class="icon-button close-dialog" aria-label="Закрыть">×</button></div>
+      <input type="hidden" name="id" id="source-id">
+      <label>Название<input name="name" id="source-name" placeholder="Например, Основная подписка" maxlength="120" required></label>
+      <label>URL подписки<input name="url" id="source-url" type="url" placeholder="https://example.com/sub.txt" required></label>
+      <label>Интервал обновления
+        <select name="refresh_interval_minutes" id="source-interval" required>
+          <option value="15">Каждые 15 минут</option>
+          <option value="30">Каждые 30 минут</option>
+          <option value="60" selected>Каждый 1 час</option>
+          <option value="120">Каждые 2 часа</option>
+          <option value="360">Каждые 6 часов</option>
+          <option value="720">Каждые 12 часов</option>
+          <option value="1440">Каждые 24 часа</option>
+        </select>
+      </label>
+      <p id="source-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary close-dialog">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
