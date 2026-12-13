@@ -485,7 +485,15 @@ async function loadHarvesterStatus() {
   try {
     const res = await api('/api/v1/harvester/status');
     $('harvester-status-text').textContent = res.status === 'running' ? 'Выполняется' : 'Ожидание';
-    $('harvester-last-run').textContent = res.last_run || '—';
+    let formattedTime = '—';
+    if (res.last_run) {
+      try {
+        formattedTime = new Date(res.last_run).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch {
+        formattedTime = res.last_run;
+      }
+    }
+    $('harvester-last-run').textContent = formattedTime;
     $('harvester-log').textContent = res.logs || 'Логи пока пусты...';
     $('harvester-auto-enabled').checked = res.enabled;
     const interval = String(res.interval_minutes);

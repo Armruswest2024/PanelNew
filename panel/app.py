@@ -80,6 +80,7 @@ class SourceUpdateInput(BaseModel):
 class SubscriberInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=120)
+    title: str = Field(default="RuGlobalNet 🇷🇺", max_length=120)
     expires_at: datetime | None = None
     traffic_limit_gb: int | None = Field(default=None, gt=0, le=1_000_000)
     device_limit: int | None = Field(default=None, gt=0, le=100)
@@ -88,6 +89,7 @@ class SubscriberInput(BaseModel):
 class SubscriberPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str | None = Field(default=None, min_length=1, max_length=120)
+    title: str | None = Field(default=None, max_length=120)
     enabled: bool | None = None
     expires_at: datetime | None = None
     traffic_limit_gb: int | None = Field(default=None, gt=0, le=1_000_000)
@@ -707,12 +709,13 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
         token = secrets.token_urlsafe(32)
         expiry = valid_expiry(body.expires_at)
         name = body.name.strip()
+        title = (body.title or "RuGlobalNet 🇷🇺").strip()
         if not name:
             raise HTTPException(422, "Имя покупателя не может быть пустым")
         now = datetime.now(timezone.utc).isoformat()
         with connect() as db:
-            cursor = db.execute("INSERT INTO subscribers(name,token,expires_at,traffic_limit_gb,device_limit,created_at,usage_period_start) VALUES (?,?,?,?,?,?,?)",
-                                (name, token, expiry, body.traffic_limit_gb,body.device_limit, now, now))
+            cursor = db.execute("INSERT INTO subscribers(name,title,token,expires_at,traffic_limit_gb,device_limit,created_at,usage_period_start) VALUES (?,?,?,?,?,?,?,?)",
+                                (name, title, token, expiry, body.traffic_limit_gb, body.device_limit, now, now))
             subscriber_id = cursor.lastrowid
         return subscriber_response(get_subscriber(subscriber_id), request)
 
@@ -726,6 +729,7 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
     def update_subscriber(subscriber_id: int, body: SubscriberPatch, request: Request, _: str = Depends(require_subscriber_access)):
         current = get_subscriber(subscriber_id)
         name = body.name.strip() if body.name is not None else current["name"]
+        title = body.title.strip() if body.title is not None else current["title"]
         if not name:
             raise HTTPException(422, "Имя не может быть пустым")
         enabled = int(body.enabled) if body.enabled is not None else current["enabled"]
@@ -733,8 +737,8 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
         limit = body.traffic_limit_gb if "traffic_limit_gb" in body.model_fields_set else current["traffic_limit_gb"]
         device_limit = body.device_limit if "device_limit" in body.model_fields_set else current["device_limit"]
         with connect() as db:
-            db.execute("UPDATE subscribers SET name=?, enabled=?, expires_at=?, traffic_limit_gb=?,device_limit=? WHERE id=?",
-                       (name, enabled, expiry, limit, device_limit, subscriber_id))
+            db.execute("UPDATE subscribers SET name=?, title=?, enabled=?, expires_at=?, traffic_limit_gb=?,device_limit=? WHERE id=?",
+                       (name, title, enabled, expiry, limit, device_limit, subscriber_id))
         return subscriber_response(get_subscriber(subscriber_id), request)
 
     @app.post("/api/v1/users/{subscriber_id}/rotate")
