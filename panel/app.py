@@ -12,6 +12,7 @@ import asyncio
 from contextlib import closing, contextmanager, asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote, urlsplit, unquote
 from urllib.parse import quote, urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, BackgroundTasks
@@ -855,13 +856,16 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
         payload = base64.b64encode(("\n".join(links) + ("\n" if links else "")).encode()).decode()
         expiry = int(datetime.fromisoformat(subscriber["expires_at"]).timestamp()) if subscriber["expires_at"] else 0
         total = (subscriber["traffic_limit_gb"] or 0) * 1024**3
+        title_str = subscriber["title"] or "RuGlobalNet 🇷🇺"
+        title_b64 = base64.b64encode(title_str.encode()).decode()
+        title_quoted = quote(title_str)
         headers = {
             "Cache-Control": "no-store",
             "subscription-userinfo": f"upload=0; download={subscriber['used_bytes']}; total={total}; expire={expiry}",
-            "profile-title": base64.b64encode(subscriber["title"].encode()).decode(),
+            "profile-title": f"base64:{title_b64}",
             "profile-web-page-url": str(request.url_for("subscription", token=token)),
             "hide-settings": "1",
-            "Content-Disposition": 'attachment; filename="subscription.txt"',
+            "Content-Disposition": f'attachment; filename="{title_quoted}.txt"; filename*=UTF-8\'\'{title_quoted}.txt',
             **device_headers,
         }
         if subscriber["support_url"]:
