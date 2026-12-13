@@ -1105,7 +1105,7 @@ function switchTab(app) {{
     }
 
     def append_harvester_log(msg: str):
-        ts = datetime.now().strftime("%H:%M:%S")
+        ts = (datetime.now(timezone.utc) + timedelta(hours=3)).strftime("%H:%M:%S")
         harvester_state["logs"].append(f"[{ts}] {msg}")
         if len(harvester_state["logs"]) > 200:
             harvester_state["logs"].pop(0)
