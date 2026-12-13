@@ -5,7 +5,8 @@
 ## Установка (новый VPS, Ubuntu/Debian)
 
 ```bash
-git clone https://github.com/Armruswest2024/panelvpn.git /opt/vpn-panel && cd /opt/vpn-panel
+git clone https://github.com/Armruswest2024/PanelNew.git /opt/vpn-panel && cd /opt/vpn-panel
+sudo chmod +x install.sh
 sudo ./install.sh
 ```
 
