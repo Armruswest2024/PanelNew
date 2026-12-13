@@ -711,6 +711,8 @@ def create_app(db_path: Path, admin_user: str, admin_password_hash: str, secret_
         expiry = valid_expiry(body.expires_at)
         name = body.name.strip()
         title = (body.title or "RuGlobalNet 🇷🇺").strip()
+        if not title:
+            title = "RuGlobalNet 🇷🇺"
         if not name:
             raise HTTPException(422, "Имя покупателя не может быть пустым")
         now = datetime.now(timezone.utc).isoformat()
