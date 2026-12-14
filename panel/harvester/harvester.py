@@ -605,7 +605,7 @@ async def main():
     except Exception as e:
         print(f"[!] FTP detection failed: {e}, using site root '.'")
         FTP_DIR = "."
-    if not nodes: print("[!] No nodes found"); sys.exit(1)
+    if not nodes: raise Exception("No nodes found")
 
     # Фаза 1 — TCP ping
     print("[Phase 1] TCP ping …")
